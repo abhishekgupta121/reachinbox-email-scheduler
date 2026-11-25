@@ -1,0 +1,146 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum EmailStatus {
+  SCHEDULED
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum CampaignStatus {
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+model User {
+  id           String             @id @default(cuid())
+  name         String?
+  email        String             @unique
+  avatar       String?
+  googleId     String?            @unique
+  passwordHash String?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  senders    EmailSender[]
+  campaigns  EmailCampaign[]
+  emails     ScheduledEmail[]
+  slack      SlackIntegration?
+}
+
+model EmailSender {
+  id           String           @id @default(cuid())
+  userId       String
+  email        String
+  name         String
+  smtpHost     String?
+  smtpPort     Int?
+  smtpUser     String?
+  smtpPass     String?
+  hourlyLimit  Int              @default(200)
+  minimumDelay Int              @default(2000)
+  createdAt    DateTime         @default(now())
+  updatedAt    DateTime         @updatedAt
+  user         User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emails       ScheduledEmail[]
+  rateEvents   RateLimitEvent[]
+
+  @@unique([userId, email])
+  @@index([userId, createdAt])
+}
+
+model EmailCampaign {
+  id                 String           @id @default(cuid())
+  userId             String
+  subject            String
+  body               String
+  startTime          DateTime
+  delayBetweenEmails Int
+  hourlyLimit        Int
+  totalEmails        Int
+  status             CampaignStatus   @default(SCHEDULED)
+  idempotencyKey     String?
+  attachments        Json?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  emails             ScheduledEmail[]
+
+  @@unique([userId, idempotencyKey])
+  @@index([userId, createdAt])
+  @@index([userId, status])
+}
+
+model ScheduledEmail {
+  id             String      @id @default(cuid())
+  userId         String
+  campaignId     String
+  senderId       String
+  recipient      String
+  subject        String
+  body           String
+  sequence       Int         @default(0)
+  scheduledAt    DateTime
+  sentAt         DateTime?
+  status         EmailStatus @default(SCHEDULED)
+  bullmqJobId    String?
+  idempotencyKey String      @unique
+  errorMessage   String?
+  messageId      String?
+  previewUrl     String?
+  attempts       Int         @default(0)
+  lockedAt       DateTime?
+  indexedAt      DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  user           User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  campaign       EmailCampaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sender         EmailSender @relation(fields: [senderId], references: [id], onDelete: Restrict)
+
+  @@index([userId, status, scheduledAt])
+  @@index([userId, createdAt])
+  @@index([campaignId, sequence])
+  @@index([senderId, scheduledAt])
+  @@index([status, lockedAt])
+  @@index([status, indexedAt])
+  @@index([bullmqJobId])
+}
+
+model SlackIntegration {
+  id          String   @id @default(cuid())
+  userId      String   @unique
+  accessToken String
+  webhookUrl  String?
+  teamId      String?
+  teamName    String?
+  channel     String?
+  channelId   String?
+  botUserId   String?
+  connectedAt DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([teamId])
+}
+
+model RateLimitEvent {
+  id               String      @id @default(cuid())
+  senderId         String
+  windowStart      DateTime
+  limit            Int
+  attemptedAt      DateTime    @default(now())
+  notificationSent Boolean     @default(false)
+  sender           EmailSender @relation(fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@unique([senderId, windowStart])
+  @@index([senderId, windowStart])
+}

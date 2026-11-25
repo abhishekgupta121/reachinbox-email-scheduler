@@ -1,0 +1,29 @@
+{
+  "name": "reachinbox-email-scheduler",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Production-grade email scheduling platform with BullMQ, PostgreSQL, Redis, and Elasticsearch.",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev:backend": "npm run dev -w backend",
+    "dev:worker": "npm run dev:worker -w backend",
+    "dev:frontend": "npm run dev -w frontend",
+    "start:backend": "npm run start -w backend",
+    "start:worker": "npm run start:worker -w backend",
+    "start:frontend": "npm run start -w frontend",
+    "build": "npm run build -w backend && npm run build -w frontend",
+    "test": "npm run test -w backend && npm run test -w frontend",
+    "typecheck": "npm run typecheck -w backend && npm run typecheck -w frontend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:deploy": "npm run db:deploy -w backend",
+    "prisma:generate": "npm run prisma:generate -w backend",
+    "docker:up": "docker compose up -d",
+    "docker:down": "docker compose down",
+    "reindex": "npm run reindex -w backend"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

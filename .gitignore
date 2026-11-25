@@ -1,0 +1,15 @@
+node_modules
+dist
+.next
+out
+coverage
+.env
+.env.local
+*.log
+.DS_Store
+apps/backend/prisma/*.db
+apps/backend/prisma/dev.db
+.turbo
+tsconfig.tsbuildinfo
+playwright-report
+test-results

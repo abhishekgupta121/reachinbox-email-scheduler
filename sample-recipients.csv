@@ -1,0 +1,12 @@
+name,email
+Ada Lovelace,ada.lovelace@example.com
+Grace Hopper,grace.hopper@example.com
+Alan Turing,alan.turing@example.com
+Margaret Hamilton,MARGARET.HAMILTON@example.com
+Tim Berners-Lee,tim.berners@example.com
+Duplicate Entry,ada.lovelace@example.com
+Invalid Entry,broken@
+Katherine Johnson,katherine.johnson@example.com
+Linus Torvalds,linus.torvalds@example.com
+Barbara Liskov,barbara.liskov@example.com
+Donald Knuth,donald.knuth@example.com

@@ -326,7 +326,7 @@ Recommended cloud architecture (**Vercel** for frontend + **Railway / Render** f
   - Build command: `npm install && npm run prisma:generate`
   - API start command: `npm run db:deploy && npm run start:backend` (health check: `/api/health`)
   - Worker start command: `npm run start:worker`
-  - Required env vars on both services: `NODE_ENV=production`, `FRONTEND_URL`, `BACKEND_URL`, `DATABASE_URL`, `REDIS_URL`, `ELASTICSEARCH_NODE`, `ELASTICSEARCH_USERNAME`, `ELASTICSEARCH_PASSWORD`, `SESSION_SECRET`, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, `ETHEREAL_*`, `ADMIN_USER`, `ADMIN_PASSWORD`.
+  - Required env vars on both services: `NODE_ENV=production`, `FRONTEND_URL`, `BACKEND_URL`, `DATABASE_URL`, `REDIS_URL`, `ELASTICSEARCH_NODE`, `ELASTICSEARCH_API_KEY` (or `ELASTICSEARCH_USERNAME` + `ELASTICSEARCH_PASSWORD`), `SESSION_SECRET`, `JWT_SECRET`, `TOKEN_ENCRYPTION_KEY`, `ETHEREAL_*`, `ADMIN_USER`, `ADMIN_PASSWORD`.
 - **OAuth Redirect URIs**
   - Google Cloud Console: `https://<your-backend-domain>/api/auth/google/callback`
   - Slack App settings: `https://<your-backend-domain>/api/integrations/slack/callback`

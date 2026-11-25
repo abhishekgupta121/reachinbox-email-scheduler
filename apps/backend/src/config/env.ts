@@ -17,6 +17,7 @@ const schema = z
     REDIS_PORT: z.coerce.number().int().positive().default(6379),
     REDIS_PASSWORD: z.string().optional().default(""),
     ELASTICSEARCH_NODE: z.string().url(),
+    ELASTICSEARCH_API_KEY: z.string().optional().default(""),
     ELASTICSEARCH_USERNAME: z.string().optional().default(""),
     ELASTICSEARCH_PASSWORD: z.string().optional().default(""),
     GOOGLE_CLIENT_ID: z.string().optional().default(""),

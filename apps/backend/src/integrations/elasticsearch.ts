@@ -7,15 +7,26 @@ export const EMAIL_INDEX = "reachinbox-emails";
 let client: Client | null = null;
 let indexReady: Promise<void> | null = null;
 
+export function getElasticsearchAuth(env: {
+  ELASTICSEARCH_API_KEY?: string;
+  ELASTICSEARCH_USERNAME?: string;
+  ELASTICSEARCH_PASSWORD?: string;
+}) {
+  if (env.ELASTICSEARCH_API_KEY) {
+    return { apiKey: env.ELASTICSEARCH_API_KEY };
+  }
+  if (env.ELASTICSEARCH_USERNAME && env.ELASTICSEARCH_PASSWORD) {
+    return { username: env.ELASTICSEARCH_USERNAME, password: env.ELASTICSEARCH_PASSWORD };
+  }
+  return undefined;
+}
+
 export function getElasticsearch(): Client {
   if (!client) {
     const env = getEnv();
     client = new Client({
       node: env.ELASTICSEARCH_NODE,
-      auth:
-        env.ELASTICSEARCH_USERNAME && env.ELASTICSEARCH_PASSWORD
-          ? { username: env.ELASTICSEARCH_USERNAME, password: env.ELASTICSEARCH_PASSWORD }
-          : undefined,
+      auth: getElasticsearchAuth(env),
       requestTimeout: 10_000,
     });
   }

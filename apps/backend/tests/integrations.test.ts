@@ -5,6 +5,7 @@ import type { RedisLike } from "../src/config/redis";
 import { encryptString, decryptString, parseEncryptionKey } from "../src/lib/crypto";
 import { exchangeGoogleCode, statesMatch } from "../src/integrations/google";
 import { classifySmtpError } from "../src/services/mailer.service";
+import { getElasticsearchAuth } from "../src/integrations/elasticsearch";
 
 describe("Slack notifications", () => {
   it("builds the rate-limit message with sender, limit, and window", () => {
@@ -134,6 +135,25 @@ describe("SMTP errors", () => {
     expect(classifySmtpError(Object.assign(new Error("nope"), { responseCode: 550 })).permanent).toBe(true);
     expect(classifySmtpError(new Error("connect ECONNREFUSED")).permanent).toBe(false);
     expect(classifySmtpError(new Error("550 User unknown")).permanent).toBe(true);
+  });
+});
+
+describe("Elasticsearch auth", () => {
+  it("prefers API key auth and falls back to basic auth or undefined", () => {
+    expect(
+      getElasticsearchAuth({
+        ELASTICSEARCH_API_KEY: "es-api-key-123",
+        ELASTICSEARCH_USERNAME: "elastic",
+        ELASTICSEARCH_PASSWORD: "secret",
+      }),
+    ).toEqual({ apiKey: "es-api-key-123" });
+    expect(
+      getElasticsearchAuth({
+        ELASTICSEARCH_USERNAME: "elastic",
+        ELASTICSEARCH_PASSWORD: "secret",
+      }),
+    ).toEqual({ username: "elastic", password: "secret" });
+    expect(getElasticsearchAuth({})).toBeUndefined();
   });
 });
 

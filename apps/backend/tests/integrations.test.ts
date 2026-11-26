@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { getEnv } from "../src/config/env";
 import { buildRateLimitMessage, postSlackNotification } from "../src/integrations/slack";
 import { notifyRateLimitOnce } from "../src/services/slack.service";
 import type { RedisLike } from "../src/config/redis";
@@ -118,7 +119,7 @@ describe("Google OAuth helpers", () => {
       code: "code-1",
       clientId: "client",
       clientSecret: "secret",
-      redirectUri: "http://localhost:4000/api/auth/google/callback",
+      redirectUri: getEnv().googleCallbackUrl,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
     expect(profile).toMatchObject({

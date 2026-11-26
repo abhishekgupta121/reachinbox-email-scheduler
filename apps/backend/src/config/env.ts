@@ -34,6 +34,7 @@ const schema = z
     ETHEREAL_USER: z.string().optional().default(""),
     ETHEREAL_PASS: z.string().optional().default(""),
     SMTP_FROM_EMAIL: z.string().optional().default(""),
+    BREVO_API_KEY: z.string().optional().default(""),
     WORKER_CONCURRENCY: z.coerce.number().int().positive().default(5),
     MIN_DELAY_BETWEEN_EMAILS_MS: z.coerce.number().int().nonnegative().default(2000),
     MAX_EMAILS_PER_HOUR_PER_SENDER: z.coerce.number().int().positive().default(200),

@@ -5,7 +5,7 @@ import { notifyRateLimitOnce } from "../src/services/slack.service";
 import type { RedisLike } from "../src/config/redis";
 import { encryptString, decryptString, parseEncryptionKey } from "../src/lib/crypto";
 import { exchangeGoogleCode, statesMatch } from "../src/integrations/google";
-import { classifySmtpError } from "../src/services/mailer.service";
+import { classifySmtpError, sendViaBrevoApi } from "../src/services/mailer.service";
 import { getElasticsearchAuth } from "../src/integrations/elasticsearch";
 
 describe("Slack notifications", () => {
@@ -136,6 +136,72 @@ describe("SMTP errors", () => {
     expect(classifySmtpError(Object.assign(new Error("nope"), { responseCode: 550 })).permanent).toBe(true);
     expect(classifySmtpError(new Error("connect ECONNREFUSED")).permanent).toBe(false);
     expect(classifySmtpError(new Error("550 User unknown")).permanent).toBe(true);
+  });
+});
+
+describe("Brevo HTTP API transport", () => {
+  it("sends over HTTPS v3 API with attachments and returns messageId", async () => {
+    const fetchImpl = vi.fn(async () =>
+      new Response(JSON.stringify({ messageId: "<brevo-msg-1@smtp-relay.mailin.fr>" }), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    const result = await sendViaBrevoApi(
+      {
+        sender: { name: "Abhishek", email: "user@gmail.com" },
+        to: "recipient@example.com",
+        subject: "Hello",
+        body: "Line 1\nLine 2",
+        attachments: [{ filename: "note.txt", contentType: "text/plain", contentBase64: "aGk=" }],
+      },
+      {
+        apiKey: "xkeysib-test",
+        fromEmail: "verified@example.com",
+        fetchImpl: fetchImpl as unknown as typeof fetch,
+      },
+    );
+
+    expect(result).toEqual({ messageId: "<brevo-msg-1@smtp-relay.mailin.fr>", previewUrl: null });
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
+    const body = JSON.parse(String(init.body));
+    expect(body.sender).toEqual({ name: "Abhishek", email: "verified@example.com" });
+    expect(body.replyTo).toEqual({ name: "Abhishek", email: "user@gmail.com" });
+    expect(body.attachment).toEqual([{ name: "note.txt", content: "aGk=" }]);
+  });
+
+  it("classifies 400 errors as permanent and 429/5xx as retryable", async () => {
+    const badReq = vi.fn(async () =>
+      new Response(JSON.stringify({ message: "Invalid recipient" }), { status: 400 }),
+    );
+    await expect(
+      sendViaBrevoApi(
+        {
+          sender: { name: "Abhishek", email: "user@gmail.com" },
+          to: "bad@example.com",
+          subject: "Hi",
+          body: "Test",
+        },
+        { apiKey: "xkeysib-test", fetchImpl: badReq as unknown as typeof fetch },
+      ).catch((error) => classifySmtpError(error).permanent),
+    ).resolves.toBe(true);
+
+    const throttled = vi.fn(async () =>
+      new Response(JSON.stringify({ message: "Too many requests" }), { status: 429 }),
+    );
+    await expect(
+      sendViaBrevoApi(
+        {
+          sender: { name: "Abhishek", email: "user@gmail.com" },
+          to: "ok@example.com",
+          subject: "Hi",
+          body: "Test",
+        },
+        { apiKey: "xkeysib-test", fetchImpl: throttled as unknown as typeof fetch },
+      ).catch((error) => classifySmtpError(error).permanent),
+    ).resolves.toBe(false);
   });
 });
 
